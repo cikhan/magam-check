@@ -539,7 +539,7 @@
 
     /* 시트 1 — 요약 마감표 */
     const s1 = [];
-    s1.push(['마감 검산 요약표' + (draft ? '  [초안 — 검산 미통과]' : '')]);
+    s1.push(['마감 검산 요약표' + (draft ? '  [초안]' : '')]);
     s1.push(['귀속월', result.month || '-', '', '생성일시', new Date().toLocaleString('ko-KR')]);
     s1.push(['대상', result.roster.length ? result.roster.length + '곳(기준 명단)' : result.adopted.length + '곳(제출 기준)',
       '', '검산 상태', result.canExport ? '통과' : '미통과']);
@@ -571,7 +571,9 @@
       result.approvals.map((a) => a.branch + ':' + a.type + '(' + a.reason + ')').join(' / ') || '-']);
     if (draft) {
       s1.push([]);
-      s1.push(['※ 이 파일은 초안입니다. 오류·미제출 건이 남아 있어 마감본으로 사용할 수 없습니다.']);
+      s1.push([result.canExport
+        ? '※ 초안 출력본입니다. 검산은 통과했으므로 마감본으로 내려받아도 됩니다.'
+        : '※ 이 파일은 초안입니다. 오류·미제출 건이 남아 있어 마감본으로 사용할 수 없습니다.']);
     }
     const ws1 = XLSX.utils.aoa_to_sheet(s1);
     ws1['!cols'] = [{ wch: 18 }, { wch: 34 }, { wch: 8 }, { wch: 15 }, { wch: 9 }, { wch: 15 }, { wch: 12 }, { wch: 10 }];
