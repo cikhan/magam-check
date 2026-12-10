@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마감검산 — 지점·부서 월마감 엑셀 취합·검산기 (로컬 처리)</title>
+<meta name="description" content="지점·부서가 제각각 보낸 마감 엑셀을 끌어다 놓으면 양식을 정규화하고, 합계 차액을 검산해 통과한 경우에만 마감본을 내보냅니다. 이중제출은 최신본 채택, 미제출 명단 자동 추출, 4시트 결과물. 파일은 브라우저 안에서만 처리됩니다.">
+<meta name="theme-color" content="#1d3550">
+<meta property="og:title" content="마감검산 — 월마감 취합·검산기">
+<meta property="og:description" content="합치기가 아니라 검산입니다. 차액 0원을 확인해야 마감본이 나옵니다. 이중제출·미제출·합계 불일치를 4시트로 남깁니다.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d3550'/%3E%3Cpath d='M8 9h16M8 15h16M8 21h9' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M21 19.5l2.6 2.6L29 17' stroke='%236fd39b' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/styles.css">
+<script src="assets/vendor/xlsx.full.min.js" defer></script>
+<script src="assets/engine.js" defer></script>
+<script src="assets/sample-data.js" defer></script>
+<script src="assets/app.js" defer></script>
+</head>
+<body>
+
+<header class="appbar">
+  <div class="wrap appbar-inner">
+    <a class="brand" href="#top" aria-label="마감검산 홈">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="26" height="26">
+          <rect width="32" height="32" rx="7" fill="currentColor" opacity=".12"/>
+          <path d="M8 9h16M8 15h16M8 21h9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M21 19.5l2.6 2.6L29 17" stroke="#178a52" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <b>마감검산</b>
+        <small>MagamCheck</small>
+      </span>
+    </a>
+
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="#workbench">데모</a>
+      <a href="#outputs">결과물</a>
+      <a href="#pricing">요금</a>
+      <a href="#faq">자주 묻는 질문</a>
+    </nav>
+
+    <div class="appbar-right">
+      <span class="pill-local" title="파일은 서버로 전송되지 않습니다">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.9-7 9.5-4.1-1.6-7-5.2-7-9.5V6l7-3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        브라우저 로컬 처리
+      </span>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <div class="hero-copy">
+        <p class="eyebrow">B2B 백오피스 · 설치형 / 내부망 대응</p>
+        <h1>지점 마감 엑셀은 <span class="hl">합치는 게</span> 문제가 아니라,<br><span class="hl">검산이 안 되는 게</span> 문제입니다.</h1>
+        <p class="lede">
+          강남점은 <b>매출액</b>, 대구점은 <b>판매금액</b>, 본사영업은 <b>공급가액</b>으로 보냅니다. 부산점은 수정본을 다시 보내고,
+          대전점은 아예 안 보냅니다. <b>마감검산</b>은 이 다섯 가지를 붙여 놓고, 숫자가 맞지 않으면 마감본을 내주지 않습니다.
+        </p>
+        <ul class="hero-points">
+          <li><b>양식 정규화</b> 열 이름·제목행·소계행·병합셀 자동 처리</li>
+          <li><b>합계 항등 검산</b> 세부 합계 ≠ 보고 총계면 차액을 원 단위로 표시</li>
+          <li><b>책임의 흔적</b> 채택·제외·예외 승인 사유까지 4시트로 남김</li>
+        </ul>
+        <div class="hero-meta">
+          <span>20년 차 ERP·DB 개발</span>
+          <span>한올텍스 485,422행 이관 경험</span>
+          <span>외부 전송 0바이트</span>
+        </div>
+      </div>
+      <aside class="hero-card" aria-label="검산 규칙 요약">
+        <div class="hc-head">검산 관문 3단</div>
+        <ol class="hc-steps">
+          <li><span class="hc-n">1</span><div><b>정규화</b><p>열 이름 동의어 매핑 · 제목/소계행 제거 · 병합셀 채우기</p></div></li>
+          <li><span class="hc-n">2</span><div><b>중복·누락</b><p>같은 지점은 최신본만 채택 · 기준 명단과 대조해 미제출 추출</p></div></li>
+          <li><span class="hc-n">3</span><div><b>합계 검산</b><p>세부 합계와 보고 총계의 차액 0원 확인 → 통과해야 마감본</p></div></li>
+        </ol>
+        <p class="hc-foot">검산을 통과하지 못한 결과는 <b>초안</b>으로만 나가고, <b>검토대기 시트</b>에 사유와 함께 남습니다.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="wrap workbench-wrap" id="workbench">
+    <div class="workbench">
+
+      <!-- ── 작업 설정 ── -->
+      <aside class="panel setup" aria-label="작업 설정">
+        <div class="panel-head">
+          <h2>작업 설정</h2>
+          <span class="panel-tag">1 / 3</span>
+        </div>
+
+        <div class="field">
+          <label for="monthInput">귀속월 (마감월)</label>
+          <input type="month" id="monthInput" value="2026-11">
+          <p class="hint">파일에 마감월 표기가 없으면 이 값으로 채웁니다.</p>
+        </div>
+
+        <div class="field">
+          <label for="rosterInput">기준 지점·부서 명단 <em>미제출 판정에 사용</em></label>
+          <textarea id="rosterInput" rows="4" spellcheck="false">강남점
+부산점
+대구점
+대전점
+본사영업
+온라인몰</textarea>
+          <p class="hint">한 줄에 하나씩. 명단에 없는데 제출된 파일은 ‘명단 외 지점’ 경고로 잡힙니다.</p>
+        </div>
+
+        <div class="field">
+          <label>제출 파일 <em>여러 개 한 번에</em></label>
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="마감 엑셀 파일을 끌어다 놓거나 눌러서 선택">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <p class="dz-title">마감 파일을 끌어다 놓으세요</p>
+            <p class="dz-sub">.xlsx · .xls · .csv · 여러 파일 동시 선택 가능</p>
+            <span class="dz-btn">파일 선택</span>
+            <input type="file" id="fileInput" accept=".xlsx,.xls,.xlsm,.csv" multiple hidden>
+          </div>
+
+          <div class="sample-row">
+            <button class="btn btn-line btn-sm" type="button" id="sampleABtn">
+              샘플 A · 문제 있는 제출본
+            </button>
+            <button class="btn btn-line btn-sm" type="button" id="sampleBBtn">
+              샘플 B · 정상 제출본
+            </button>
+          </div>
+          <p class="hint" id="sampleHint">샘플 A: 이중제출 1건 · 합계 12,000원 불일치 1건 · 미제출 2곳</p>
+          <button class="link-btn" type="button" id="downloadSamplesBtn">샘플 엑셀 파일 5개 내려받기 (직접 올려 보기)</button>
+        </div>
+
+        <div class="file-list" id="fileList" hidden>
+          <div class="fl-head"><b id="fileCount">파일 0개</b><button class="link-btn" type="button" id="clearBtn">비우기</button></div>
+          <ul id="fileChips"></ul>
+        </div>
+
+        <button class="btn btn-primary btn-block" type="button" id="runBtn" disabled>취합·검산 실행</button>
+        <p class="run-note" id="runNote">파일을 올리면 검산이 시작됩니다. 계산은 이 브라우저 안에서만 이루어집니다.</p>
+      </aside>
+
+      <!-- ── 결과 ── -->
+      <section class="panel result" aria-label="검산 결과" id="resultPanel">
+        <div class="panel-head">
+          <h2>검산 결과</h2>
+          <span class="panel-tag" id="resultTag">대기</span>
+        </div>
+
+        <div class="empty" id="emptyState">
+          <div class="empty-art" aria-hidden="true">
+            <svg viewBox="0 0 120 88" width="120" height="88" fill="none">
+              <rect x="8" y="10" width="46" height="58" rx="4" fill="#eef2f7" stroke="#c9d3df"/>
+              <rect x="62" y="10" width="46" height="58" rx="4" fill="#eef2f7" stroke="#c9d3df"/>
+              <path d="M16 24h30M16 34h30M16 44h20M70 24h30M70 34h30M70 44h20" stroke="#b7c3d1" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="58" cy="62" r="16" fill="#fff" stroke="#1d3550" stroke-width="2.5"/>
+              <path d="M51 62.5l5 5 9.5-10" stroke="#178a52" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <p class="empty-title">아직 검산한 파일이 없습니다</p>
+          <p class="empty-sub">왼쪽에서 <b>샘플 A</b>를 누르면 문제 있는 5개 파일이, <b>샘플 B</b>를 누르면 정상 7개 파일이 자동으로 들어옵니다.</p>
+          <ol class="empty-steps">
+            <li>샘플을 불러오면 ① 양식 정규화 ② 이중제출·미제출 판정 ③ 합계 검산이 순서대로 실행됩니다.</li>
+            <li>샘플 A는 <b>검산 실패</b>로 마감본이 잠기고, 샘플 B는 통과해 4시트 엑셀을 내려받을 수 있습니다.</li>
+            <li>내 파일로 하려면 <b>샘플 엑셀 내려받기</b>로 형식을 확인한 뒤 그 자리에 회사 파일을 올리면 됩니다.</li>
+          </ol>
+        </div>
+
+        <div class="result-body" id="resultBody" hidden>
+          <div class="status-banner" id="statusBanner"></div>
+
+          <div class="kpis" id="kpis"></div>
+
+          <div class="tabs" role="tablist" aria-label="결과 표">
+            <button class="tab is-active" role="tab" data-tab="branch" aria-selected="true">지점별 검산</button>
+            <button class="tab" role="tab" data-tab="rows" aria-selected="false">통합 원본</button>
+            <button class="tab" role="tab" data-tab="issues" aria-selected="false">검토대기·오류 <span class="tab-badge" id="issueBadge">0</span></button>
+            <button class="tab" role="tab" data-tab="log" aria-selected="false">미제출·이력</button>
+          </div>
+
+          <div class="tab-panel" id="tab-branch" role="tabpanel"></div>
+          <div class="tab-panel" id="tab-rows" role="tabpanel" hidden></div>
+          <div class="tab-panel" id="tab-issues" role="tabpanel" hidden></div>
+          <div class="tab-panel" id="tab-log" role="tabpanel" hidden></div>
+
+          <div class="approve-box" id="approveBox" hidden>
+            <h3>예외 승인 <span class="muted">— 오류·미제출을 확인했고 이대로 마감하려면 사유를 남기세요</span></h3>
+            <div class="approve-row">
+              <input type="text" id="approveReason" placeholder="예: 대구점 유선 확인, 12,000원은 12월 마감에 반영하기로 함" maxlength="120">
+              <button class="btn btn-line btn-sm" type="button" id="approveBtn">선택 항목 승인</button>
+            </div>
+            <p class="hint">승인한 항목은 <b>4_미제출_이력</b> 시트에 일시·사유와 함께 기록됩니다. 승인 전에는 마감본을 내려받을 수 없습니다.</p>
+          </div>
+
+          <div class="download-bar">
+            <div class="dl-copy">
+              <b id="dlTitle">마감본 잠김</b>
+              <span id="dlSub">오류·미제출 건을 검토하거나 예외 승인해야 마감본을 내려받을 수 있습니다.</span>
+            </div>
+            <div class="dl-actions">
+              <button class="btn btn-line btn-sm" type="button" id="draftBtn">검토대기 초안 내려받기</button>
+              <button class="btn btn-primary btn-sm" type="button" id="finalBtn" disabled>마감본 내려받기 · 4시트</button>
+            </div>
+          </div>
+          <p class="gate-note" id="gateNote"></p>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="wrap section" id="outputs">
+    <div class="section-head">
+      <h2>내려받는 파일은 4시트입니다</h2>
+      <p>“합쳐 주세요”가 아니라 “이 숫자로 마감해도 되는지”를 증명하는 형식입니다. 팀장·감사·세무 담당에게 그대로 보낼 수 있게 만들었습니다.</p>
+    </div>
+    <div class="cards4">
+      <article class="sheet-card">
+        <div class="sc-top"><span class="sc-no">1</span><b>요약 마감표</b></div>
+        <p>지점별 매출 합계·건수·보고 총계·차액·판정과 최종 합계 한 줄. 미제출 지점은 ‘미제출’로 남겨 표가 비어 보이지 않게 합니다.</p>
+        <div class="mini-table" aria-hidden="true">
+          <div class="mt-row mt-head"><span>지점</span><span>매출 합계</span><span>차액</span><span>판정</span></div>
+          <div class="mt-row"><span>강남점</span><span>46,870,000</span><span>0</span><span class="mt-ok">통과</span></div>
+          <div class="mt-row"><span>대구점</span><span>19,150,000</span><span>-12,000</span><span class="mt-bad">오류</span></div>
+          <div class="mt-row"><span>대전점</span><span>—</span><span>—</span><span class="mt-miss">미제출</span></div>
+        </div>
+      </article>
+      <article class="sheet-card">
+        <div class="sc-top"><span class="sc-no">2</span><b>통합 원본</b></div>
+        <p>정규화된 전체 행. 지점·귀속월·항목·매출액·건수·비고와 <b>출처 파일·원본 행 번호</b>까지 남겨, 숫자를 더듬어 올라갈 수 있습니다.</p>
+        <div class="mini-table" aria-hidden="true">
+          <div class="mt-row mt-head"><span>지점</span><span>항목</span><span>매출액</span><span>출처</span></div>
+          <div class="mt-row"><span>강남점</span><span>매장식음</span><span>32,500,000</span><span>9행</span></div>
+          <div class="mt-row"><span>대구점</span><span>포장</span><span>3,150,000</span><span>3행</span></div>
+          <div class="mt-row"><span>본사영업</span><span>대리점</span><span>9,200,000</span><span>7행</span></div>
+        </div>
+      </article>
+      <article class="sheet-card">
+        <div class="sc-top"><span class="sc-no">3</span><b>검토대기·오류</b></div>
+        <p>사람이 판단해야 할 것만 모았습니다. 오류·미제출은 ‘검토 대기’, 확인 후 예외 승인하면 사유와 일시가 같이 박힙니다.</p>
+        <div class="mini-table" aria-hidden="true">
+          <div class="mt-row mt-head"><span>유형</span><span>지점</span><span>차액</span><span>상태</span></div>
+          <div class="mt-row"><span>합계 불일치</span><span>대구점</span><span>-12,000</span><span class="mt-bad">대기</span></div>
+          <div class="mt-row"><span>미제출</span><span>대전점</span><span>—</span><span class="mt-bad">대기</span></div>
+          <div class="mt-row"><span>총계 행 없음</span><span>본사영업</span><span>—</span><span class="mt-warn">경고</span></div>
+        </div>
+      </article>
+      <article class="sheet-card">
+        <div class="sc-top"><span class="sc-no">4</span><b>미제출·변경이력</b></div>
+        <p>미제출 명단, 이중제출 처리(어느 파일을 왜 제외했는지), 실행·승인 로그. “내가 고친 게 아니라 규칙이 고쳤다”를 보여 주는 시트입니다.</p>
+        <div class="mini-table" aria-hidden="true">
+          <div class="mt-row mt-head"><span>일시</span><span>구분</span><span>내용</span></div>
+          <div class="mt-row"><span>12-02</span><span>이중제출</span><span>부산점 최신본 채택</span></div>
+          <div class="mt-row"><span>12-02</span><span>정규화</span><span>판매금액→매출액 4행</span></div>
+          <div class="mt-row"><span>12-03</span><span>예외 승인</span><span>대구점 차액 유선 확인</span></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap section" id="pricing">
+    <div class="section-head">
+      <h2>정찰제 — 구축비 + 월 유지</h2>
+      <p>지점 20~50곳, 월 1회 마감 기준입니다. “파일 합치기”만 원하시면 만들지 말고 파워쿼리를 권합니다. 저는 <b>검산과 책임</b>을 팝니다.</p>
+    </div>
+    <div class="price-grid">
+      <article class="price-card">
+        <h3>기본 <span>검산 입문</span></h3>
+        <p class="price"><b>150만 원</b><span>구축</span></p>
+        <p class="price-sub">+ 월 9.9만 원 유지</p>
+        <ul>
+          <li>제출 양식 <b>3종</b> 정규화</li>
+          <li>검산 규칙 <b>3개</b> (합계·중복·미제출)</li>
+          <li>4시트 결과물 고정</li>
+          <li>설치형 실행 파일 1대</li>
+          <li>담당자 교육 1회(원격 3시간)</li>
+        </ul>
+        <p class="price-note">첫 달 마감 1회를 같이 돌려 보고 규칙을 확정합니다.</p>
+      </article>
+      <article class="price-card is-featured">
+        <div class="featured-tag">권장</div>
+        <h3>표준 <span>매달 도는 구조</span></h3>
+        <p class="price"><b>220만 원</b><span>구축</span></p>
+        <p class="price-sub">+ 월 14.9만 원 유지</p>
+        <ul>
+          <li>제출 양식 <b>10종</b> 정규화</li>
+          <li>검산 규칙 <b>무제한</b> (항목 기준·전월 대비 포함)</li>
+          <li>제출 링크·미제출 자동 독촉 (자료함 연동)</li>
+          <li>월 자동 실행 + 마감 리포트 메일</li>
+          <li>양식 변경 시 규칙 수정 2회/년</li>
+        </ul>
+        <p class="price-note">서무·경리 1명이 쓰는 회사에 맞춘 구성입니다.</p>
+      </article>
+      <article class="price-card">
+        <h3>기관·내부망 <span>외부 통신 0</span></h3>
+        <p class="price"><b>300만 원</b><span>구축</span></p>
+        <p class="price-sub">+ 월 19.9만 원 유지</p>
+        <ul>
+          <li>완전 오프라인 단일 실행 파일</li>
+          <li>사내 서버 모드(여러 명 동시 취합)</li>
+          <li>감사 대응 실행 로그·승인 이력</li>
+          <li>HWP·PDF 혼합 제출물 접수(수동 등록)</li>
+          <li>담당자 교육 2회 · 매뉴얼 제공</li>
+        </ul>
+        <p class="price-note">공공·제조·금융처럼 SaaS가 막힌 곳을 전제로 만듭니다.</p>
+      </article>
+    </div>
+    <p class="price-foot">부가세 별도 · 견적서·세금계산서 발행 · 2주 단위 착수 · 문의는 크몽 메시지 또는 블로그 댓글로 주세요.</p>
+  </section>
+
+  <section class="wrap section" id="faq">
+    <div class="section-head">
+      <h2>자주 묻는 질문</h2>
+    </div>
+    <div class="faq">
+      <details>
+        <summary>파일이 회사 밖으로 나가나요?</summary>
+        <p>아니요. 이 데모는 서버가 없습니다. 올린 파일은 브라우저 메모리에서만 읽고, 새로고침하면 사라집니다. 설치형 버전은 담당자 PC 안에서만 실행되고 외부 통신을 열지 않습니다.</p>
+      </details>
+      <details>
+        <summary>지점마다 엑셀 양식이 다르면 어떻게 하나요?</summary>
+        <p>열 이름을 뜻으로 맞춥니다. 매출액·판매금액·공급가액·실적액을 같은 열로 보고, 위쪽 제목·안내행과 중간 소계행은 걷어내며, 세로 병합 셀은 아래로 채웁니다. 표준 양식 3~10종은 구축할 때 규칙으로 확정합니다.</p>
+      </details>
+      <details>
+        <summary>합계가 안 맞으면 결과를 못 받나요?</summary>
+        <p>마감본은 잠깁니다. 대신 <b>검토대기 초안</b>을 내려받아 어느 지점의 차액이 얼마인지 확인할 수 있습니다. 확인 후 예외 승인에 사유를 남기면 마감본이 열리고, 그 사유가 이력 시트에 기록됩니다.</p>
+      </details>
+      <details>
+        <summary>크몽 2만 5천 원짜리 매크로와 무엇이 다른가요?</summary>
+        <p>그 상품은 한 번 합쳐 주는 도구입니다. 월마감은 <b>매달 반복</b>되고, 문제는 합치는 순간이 아니라 <b>합친 숫자를 누가 책임지는가</b>입니다. 이 도구는 검산 통과 여부, 채택·제외 근거, 미제출 명단, 승인 사유를 남겨 다음 달에도 같은 규칙으로 돕니다.</p>
+      </details>
+      <details>
+        <summary>회사 PC에서 매크로가 막혀 있는데 쓸 수 있나요?</summary>
+        <p>VBA 매크로를 쓰지 않는 실행 파일로 만들어 보안 정책과 충돌을 줄입니다. 웹 버전은 브라우저만 있으면 되고, 내부망에 설치하는 형태는 별도로 협의합니다.</p>
+      </details>
+      <details>
+        <summary>우리 회사 양식으로 맞춰 주나요?</summary>
+        <p>네. 실제 마감 파일 2~3개월 치를 받아 검산 규칙을 맞춥니다. 첫 마감을 같이 돌려 보고 규칙을 확정한 뒤 유지보수로 넘어갑니다.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div>
+      <b>마감검산</b> <span>MagamCheck</span>
+      <p>지점·부서 월마감 취합·검산 도구 · 20년 차 ERP·DB 개발</p>
+    </div>
+    <div class="footer-meta">
+      <span>파일 외부 전송 없음</span>
+      <span>설치형 / 내부망 대응</span>
+      <span>© 2026</span>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+</body>
+</html>
