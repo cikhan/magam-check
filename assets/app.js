@@ -135,8 +135,10 @@
     const subs = state.items.map((it, i) => {
       let wb;
       try {
+        // SheetJS의 type:'string'은 바이너리 문자열이라 한글이 깨진다.
+        // 텍스트로 푼 CSV는 UTF-8 바이트로 되돌려 codepage 65001로 읽는다.
         wb = it.text != null
-          ? XLSX.read(it.text, { type: 'string', cellDates: true })
+          ? XLSX.read(new TextEncoder().encode(it.text), { type: 'array', codepage: 65001, cellDates: true })
           : XLSX.read(new Uint8Array(it.buffer), { type: 'array', cellDates: true });
       } catch (e) {
         wb = { SheetNames: [], Sheets: {} };
