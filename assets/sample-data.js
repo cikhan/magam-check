@@ -53,7 +53,7 @@
     const at = revised ? '2026-12-02 09:05' : '2026-11-30 18:10';
     const pack = revised ? 4175000 : 4120000;
     const total = revised ? 25925000 : 25870000;
-    const cnt = revised ? 866 : 862;
+    const cnt = revised ? 864 : 862;
     const rows = [
       ['지점', '항목', '매출액', '건수', '제출일시'],
       ['부산점', '매장식음', 18900000, 486, at],

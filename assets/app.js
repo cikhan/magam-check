@@ -167,7 +167,9 @@
         ? (approved ? '검산 통과 — 예외 승인 ' + approved + '건이 이력에 기록되었습니다' : '검산 통과 — 마감본을 내려받을 수 있습니다')
         : '검산 실패 — 마감본이 잠겨 있습니다') + '</b>' +
       (pass
-        ? '제출 ' + r.adopted.length + '개 지점의 세부 합계와 보고 총계가 일치합니다.'
+        ? (approved
+          ? '차액 0원 지점 ' + Math.max(0, r.adopted.length - errs.length) + '곳과, 사유를 남기고 승인한 ' + approved + '건으로 마감합니다.'
+          : '제출 ' + r.adopted.length + '개 지점의 세부 합계와 보고 총계가 일치합니다.')
         : '오류 ' + errs.length + '건 · 미제출 ' + r.missing.length + '곳이 남아 있습니다. 검토대기 탭에서 확인하거나 예외 승인하세요.') +
       '<div class="sb-detail">' +
         '<span>채택 ' + r.adopted.length + '건</span>' +

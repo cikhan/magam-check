@@ -542,7 +542,7 @@
     s1.push(['대상', result.roster.length ? result.roster.length + '곳(기준 명단)' : result.adopted.length + '곳(제출 기준)',
       '', '검산 상태', result.canExport ? '통과' : '미통과']);
     s1.push([]);
-    s1.push(['지점·부서', '제출파일', '항목수', '매출 합계', '건수', '보고 총계', '차액', '검산']);
+    s1.push(['지점·부서', '제출파일', '항목수', '매출 합계(원)', '건수', '보고 총계(원)', '차액(원)', '검산']);
     result.perBranch.forEach((b) => {
       s1.push([b.branch, b.fileName, b.itemCount, eok(b.itemSum), b.countSum,
         b.reportedTotal == null ? '-' : eok(b.reportedTotal), b.diff || 0,
