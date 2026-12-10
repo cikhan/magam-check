@@ -545,10 +545,13 @@
       '', '검산 상태', result.canExport ? '통과' : '미통과']);
     s1.push([]);
     s1.push(['지점·부서', '제출파일', '항목수', '매출 합계(원)', '건수', '보고 총계(원)', '차액(원)', '검산']);
+    const approvedError = {};
+    result.issues.forEach((i) => { if (i.approved && i.level === 'error') approvedError[branchKey(i.branch)] = true; });
     result.perBranch.forEach((b) => {
       s1.push([b.branch, b.fileName, b.itemCount, eok(b.itemSum), b.countSum,
         b.reportedTotal == null ? '-' : eok(b.reportedTotal), b.diff || 0,
-        b.status === 'pass' ? '통과' : b.status === 'warn' ? '경고' : '오류']);
+        b.status === 'pass' ? '통과' : b.status === 'warn' ? '경고'
+          : (approvedError[branchKey(b.branch)] ? '오류(승인)' : '오류')]);
     });
     result.missing.forEach((name) => {
       s1.push([name, '(미제출)', 0, 0, 0, '-', '-', '미제출']);
@@ -632,9 +635,6 @@
     s4.push(['변경·실행 이력 (감사 대응)']);
     s4.push(['일시', '구분', '내용']);
     result.log.forEach((l) => s4.push([new Date(l.at).toLocaleString('ko-KR'), l.kind, l.text]));
-    result.approvals.forEach((a) => {
-      s4.push([new Date(a.at).toLocaleString('ko-KR'), '예외 승인', a.branch + ' · ' + a.type + ' — ' + a.reason]);
-    });
     const ws4 = XLSX.utils.aoa_to_sheet(s4);
     ws4['!cols'] = [{ wch: 20 }, { wch: 34 }, { wch: 34 }, { wch: 52 }];
     XLSX.utils.book_append_sheet(wb, ws4, '4_미제출_이력');
