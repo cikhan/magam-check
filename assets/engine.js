@@ -442,7 +442,9 @@
     let iid = 0;
     const push = (o) => { issues.push(Object.assign({ id: 'i' + (++iid), approved: null }, o)); };
 
-    submissions.forEach((s) => {
+    // 채택된 파일의 이슈만 검토 대상으로 올린다. 제외된 이중제출본의 오류는
+    // 이미 집계에서 빠졌으므로 '이중제출' 참고 항목으로만 남긴다.
+    adopted.forEach((s) => {
       s.issues.forEach((iss) => {
         push({
           level: iss.level, type: iss.type, branch: s.branch, fileName: s.fileName,
