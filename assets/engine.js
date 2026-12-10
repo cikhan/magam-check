@@ -353,7 +353,7 @@
 
   function toRows(sheet) {
     if (!sheet) return [];
-    return XLSX_UTILS().sheet_to_json(sheet, { header: 1, raw: true, defval: null, blankrows: true });
+    return XLSX_UTILS().utils.sheet_to_json(sheet, { header: 1, raw: true, defval: null, blankrows: true });
   }
 
   // 브라우저에서는 전역 XLSX, Node 테스트에서는 주입된 객체 사용
