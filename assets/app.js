@@ -86,13 +86,29 @@
     if (state.items.length) runCheck();
   }
 
+  // 한국 사무실 CSV는 UTF-8과 CP949가 섞여 있다. UTF-8로 안 풀리면 EUC-KR로 다시 읽는다.
+  function decodeCsv(buf) {
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(buf).replace(/^\uFEFF/, '');
+    } catch (e) {
+      try {
+        return new TextDecoder('euc-kr').decode(buf);
+      } catch (e2) {
+        return new TextDecoder('utf-8').decode(buf);
+      }
+    }
+  }
+
   async function readFiles(fileList) {
     const files = Array.from(fileList || []);
     const out = [];
     for (const f of files) {
       try {
         const buf = await f.arrayBuffer();
-        out.push({ name: f.name, size: f.size, lastModified: f.lastModified, buffer: buf });
+        const item = { name: f.name, size: f.size, lastModified: f.lastModified, buffer: buf };
+        // CSV는 인코딩이 제각각(UTF-8 / CP949)이라 텍스트로 먼저 풀어 둔다.
+        if (/\.csv$/i.test(f.name)) item.text = decodeCsv(buf);
+        out.push(item);
       } catch (e) {
         toast('"' + f.name + '"을(를) 읽지 못했습니다.', true);
       }
@@ -119,7 +135,9 @@
     const subs = state.items.map((it, i) => {
       let wb;
       try {
-        wb = XLSX.read(new Uint8Array(it.buffer), { type: 'array', cellDates: true });
+        wb = it.text != null
+          ? XLSX.read(it.text, { type: 'string', cellDates: true })
+          : XLSX.read(new Uint8Array(it.buffer), { type: 'array', cellDates: true });
       } catch (e) {
         wb = { SheetNames: [], Sheets: {} };
       }
@@ -399,12 +417,32 @@
     }
   }
 
+  function saveBlob(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  // 여러 파일은 브라우저가 연속 다운로드를 막으므로 ZIP 하나로 묶어 내려받는다.
   function downloadSampleFiles() {
-    const sample = S.build(XLSX, 'A');
-    sample.files.forEach((f, i) => {
-      setTimeout(() => XLSX.writeFile(f.wb, f.name, { compression: true }), i * 350);
-    });
-    toast('샘플 엑셀 ' + sample.files.length + '개를 내려받습니다.');
+    try {
+      const sample = S.build(XLSX, 'A');
+      const files = sample.files.map((f) => ({
+        name: f.name,
+        data: new Uint8Array(XLSX.write(f.wb, { type: 'array', bookType: 'xlsx', compression: true }))
+      }));
+      const zip = window.MagamZip.createZip(files);
+      saveBlob(new Blob([zip], { type: 'application/zip' }), '마감검산_샘플제출파일_5개.zip');
+      toast('샘플 엑셀 5개를 ZIP 하나로 내려받았습니다. 압축을 풀어 끌어다 놓으세요.');
+    } catch (e) {
+      console.error(e);
+      toast('샘플 압축 생성 실패: ' + e.message, true);
+    }
   }
 
   /* ── 이벤트 ── */

@@ -39,6 +39,7 @@ assets/styles.css          백오피스 톤 스타일
 assets/engine.js           정규화·중복판정·검산·엑셀 생성 (브라우저/Node 공용)
 assets/sample-data.js      샘플 제출 파일 생성기
 assets/app.js              화면 동작
+assets/zip.js              샘플 파일 묶음(ZIP) 생성
 assets/vendor/xlsx.full.min.js  SheetJS 0.20.3 (오프라인용 번들)
 test/verify.js             엔진 검증 스크립트 (node test/verify.js)
 ```
